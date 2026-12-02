@@ -1,23 +1,31 @@
-<Project Sdk="Dalamud.NET.Sdk/13.0.0">
+<Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <Version>1.0.1.7</Version>
-	<TargetFramework>net10.0</TargetFramework>
-	<OutputPath>..\Build\PortraitFixer\</OutputPath>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <AssemblyName>PortraitFixer</AssemblyName>
+    <RootNamespace>PortraitFixer</RootNamespace>
+    <Version>1.0.1.8</Version>
+    <AssemblyVersion>1.0.1.8</AssemblyVersion>
+    <FileVersion>1.0.1.8</FileVersion>
+    <PlatformTarget>x64</PlatformTarget>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <Deterministic>true</Deterministic>
+    <DebugType>none</DebugType>
+    <DebugSymbols>false</DebugSymbols>
+    <EnableSourceLink>false</EnableSourceLink>
+    <EnableSourceControlManagerQueries>false</EnableSourceControlManagerQueries>
+    <PublishRepositoryUrl>false</PublishRepositoryUrl>
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+    <PathMap>$(MSBuildProjectDirectory)=/_/PortraitFixer</PathMap>
   </PropertyGroup>
-
   <ItemGroup>
-    <Compile Include="..\Shared\Attributes.cs" Link="Shared\Attributes.cs" />
-    <Compile Include="..\Shared\Classes.cs" Link="Shared\Classes.cs" />
-    <Compile Include="..\Shared\Functions.cs" Link="Shared\Functions.cs" />
-    <Compile Include="..\Shared\PluginCommandManager.cs" Link="Shared\PluginCommandManager.cs" />
+    <Compile Include="../Shared/Attributes.cs" Link="Shared/Attributes.cs" />
+    <Compile Include="../Shared/Classes.cs" Link="Shared/Classes.cs" />
+    <Compile Include="../Shared/PluginCommandManager.cs" Link="Shared/PluginCommandManager.cs" />
+    <Reference Include="Dalamud;Dalamud.Bindings.ImGui;FFXIVClientStructs;InteropGenerator.Runtime;Lumina;Lumina.Excel;Newtonsoft.Json">
+      <HintPath>$(DalamudDir)/%(Identity).dll</HintPath>
+      <Private>false</Private>
+    </Reference>
   </ItemGroup>
-
-  <ItemGroup>
-    <Content Include="PortraitFixer.json" />
-  </ItemGroup>
-
-  <ItemGroup>
-    <PackageReference Update="DalamudPackager" Version="15.0.0" />
-  </ItemGroup>
-
 </Project>
