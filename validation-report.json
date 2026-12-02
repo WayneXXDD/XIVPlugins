@@ -1,0 +1,15 @@
+{
+  "Plugin": "PortraitFixer",
+  "Version": "1.0.1.8",
+  "DalamudApiLevel": 15,
+  "SourceCommit": "697c4c0f257230a8276d7ce5ee8fc35e478931d4",
+  "UpstreamBase": "0abfda428fe6506b708b73f924315c474072c56a",
+  "DllSha256": "89c8639c48b580a6fbdd8e332a8168f566e41cccf9c49f98b829028ccfbcbeaf",
+  "ZipSha256": "4c835f90a3c9ce6732606f485146fe5f5ebc9383f0863bf67411751f37130775",
+  "SdkSha256": "2ead3c5917276763cd872c9b8594c66b2e1aae1a7181e6d35aaff3e0111aef08",
+  "ConfigurationSourceUnchanged": true,
+  "CommandsUnchanged": true,
+  "HookSignatureVerified": true,
+  "BinaryPrivacyCheckPassed": true,
+  "InGameTested": false
+}
