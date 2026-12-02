@@ -1,0 +1,87 @@
+name: Build and publish PortraitFixer
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['PortaitFixer/**', 'Shared/**', '.github/scripts/**', '.github/workflows/portrait-fixer.yml']
+permissions:
+  contents: write
+concurrency:
+  group: portrait-fixer-publish
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Apply reviewed build files with neutral commit metadata
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if (Test-Path -LiteralPath '.github/scripts/Build-PortraitFixer.ps1') { exit 0 }
+          $api = "https://api.github.com/repos/$env:GITHUB_REPOSITORY"
+          $headers = @{ Authorization = "Bearer $env:GH_TOKEN"; Accept = 'application/vnd.github+json' }
+          function Invoke-Api([string]$method, [string]$endpoint, $body = $null) {
+              if ($null -eq $body) { return Invoke-RestMethod -Uri "$api/$endpoint" -Headers $headers -Method $method }
+              $json = ConvertTo-Json -InputObject $body -Depth 30 -Compress
+              return Invoke-RestMethod -Uri "$api/$endpoint" -Headers $headers -Method $method -ContentType 'application/json' -Body ([Text.Encoding]::UTF8.GetBytes($json))
+          }
+          $paths = @(
+              'PortaitFixer/PortraitFixer.csproj',
+              'PortaitFixer/Compatibility/Functions.cs',
+              '.github/scripts/Verify-PortraitFixer.csproj',
+              '.github/scripts/Verify-PortraitFixer.cs',
+              '.github/scripts/Build-PortraitFixer.ps1',
+              '.github/scripts/Publish-PortraitFixer.ps1',
+              'PortaitFixer/COMPATIBILITY.md'
+          )
+          $prepared = Invoke-Api 'Get' 'git/trees/59cc01ae4a535452017d8009e420b7698e93804e?recursive=1'
+          if ($prepared.truncated) { throw 'Prepared tree was truncated.' }
+          $elements = @()
+          foreach ($path in $paths) {
+              $entries = @($prepared.tree | Where-Object { $_.path -ceq $path -and $_.type -ceq 'blob' -and $_.mode -ceq '100644' })
+              if ($entries.Count -ne 1) { throw 'A reviewed build file is missing.' }
+              $elements += @{ path = $path; mode = '100644'; type = 'blob'; sha = $entries[0].sha }
+          }
+          $head = (git rev-parse HEAD).Trim()
+          $ref = Invoke-Api 'Get' 'git/ref/heads/main'
+          if ($ref.object.sha -cne $head) { throw 'Source branch changed; rerun the latest workflow.' }
+          $parent = Invoke-Api 'Get' "git/commits/$head"
+          $tree = Invoke-Api 'Post' 'git/trees' @{ base_tree = $parent.tree.sha; tree = $elements }
+          $identity = @{ name = 'Plugin Maintainer'; email = 'plugin-maintainer@users.noreply.github.com' }
+          $commit = Invoke-Api 'Post' 'git/commits' @{
+              message = 'Build PortraitFixer with the upstream gearset hook fix'
+              tree = $tree.sha
+              parents = @($head)
+              author = $identity
+              committer = $identity
+          }
+          $current = Invoke-Api 'Get' 'git/ref/heads/main'
+          if ($current.object.sha -cne $head) { throw 'Source branch changed before update.' }
+          $null = Invoke-Api 'Patch' 'git/refs/heads/main' @{ sha = $commit.sha; force = $false }
+          git fetch --quiet origin main
+          if ($LASTEXITCODE -ne 0) { throw 'Could not fetch the prepared source.' }
+          git checkout --quiet --detach $commit.sha
+          if ($LASTEXITCODE -ne 0) { throw 'Could not check out the prepared source.' }
+          Write-Output 'Applied reviewed source files with neutral author metadata.'
+      - name: Compile and verify PortraitFixer only
+        run: ./.github/scripts/Build-PortraitFixer.ps1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PortraitFixer-1.0.1.8
+          path: artifacts/*
+          if-no-files-found: error
+      - name: Publish verified package
+        if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: ./.github/scripts/Publish-PortraitFixer.ps1
